@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\RateLimiter;
 
 class OtpService
 {
+    /** Resend cooldown in seconds. */
+    protected int $resendAfter = 60;
+
     public function __construct(private array $config = [])
     {
         $this->config = [
@@ -19,7 +22,7 @@ class OtpService
     }
 
     /**
-     * Generate and store an OTP for an identifier (email or mobile).
+     * Generate and store an OTP for an email, then email it to the user.
      */
     public function send(string $identifier, string $purpose, ?User $user = null): array
     {
@@ -29,6 +32,18 @@ class OtpService
             throw new Exception("Too many OTP requests. Please try again in " . ceil($seconds / 60) . " minute(s).");
         }
         RateLimiter::hit($throttleKey, 120);
+
+        // Enforce 60-second resend cooldown against the most recent active OTP.
+        $last = OtpVerification::where('identifier', $identifier)
+            ->where('purpose', $purpose)
+            ->whereNull('used_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($last && $last->created_at->addSeconds($this->resendAfter)->isFuture()) {
+            $wait = $last->created_at->addSeconds($this->resendAfter)->diffInSeconds(now());
+            throw new Exception("Please wait " . max(1, $wait) . " second(s) before requesting a new code.");
+        }
 
         OtpVerification::where('identifier', $identifier)
             ->where('purpose', $purpose)
@@ -44,9 +59,11 @@ class OtpService
             'expires_at' => now()->addMinutes($this->config['lifetime_minutes']),
         ]);
 
-        // In a production environment this would send an email/SMS.
-        // For the demo the code is returned so it can be shown in the UI.
         logger("OTP for {$identifier} ({$purpose}): {$code}");
+
+        if ($user) {
+            app(MailService::class)->sendOtp($user, $code, $purpose);
+        }
 
         return ['code' => $code, 'expires_in' => $this->config['lifetime_minutes'] * 60];
     }

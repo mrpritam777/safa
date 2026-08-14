@@ -33,6 +33,7 @@ use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\RewardController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WalletController;
+use App\Http\Controllers\WalletAddressController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -87,6 +88,13 @@ Route::middleware(['auth', 'session.timeout:60'])->group(function () {
     Route::get('/wallet', [WalletController::class, 'index'])->name('user.wallet');
     Route::post('/deposit', [WalletController::class, 'deposit'])->name('user.deposit');
     Route::post('/withdraw', [WalletController::class, 'withdraw'])->name('user.withdraw');
+    Route::post('/withdraw/otp', [WalletController::class, 'sendWithdrawOtp'])->name('user.withdraw.otp');
+
+    Route::get('/wallet/addresses', [WalletAddressController::class, 'index'])->name('user.wallet.addresses');
+    Route::post('/wallet/addresses', [WalletAddressController::class, 'store'])->name('user.wallet.addresses.store');
+    Route::post('/wallet/addresses/otp', [WalletAddressController::class, 'sendOtp'])->name('user.wallet.addresses.otp');
+    Route::post('/wallet/addresses/{address}/default', [WalletAddressController::class, 'makeDefault'])->name('user.wallet.addresses.default');
+    Route::delete('/wallet/addresses/{address}', [WalletAddressController::class, 'destroy'])->name('user.wallet.addresses.destroy');
 
     Route::get('/referrals', [ReferralController::class, 'index'])->name('user.referrals');
 
@@ -204,6 +212,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
 
     Route::get('/withdrawals', [AdminWithdrawalController::class, 'index'])->name('withdrawals.index');
     Route::post('/withdrawals/{withdrawal}/approve', [AdminWithdrawalController::class, 'approve'])->name('withdrawals.approve');
+    Route::post('/withdrawals/{withdrawal}/process', [AdminWithdrawalController::class, 'process'])->name('withdrawals.process');
+    Route::post('/withdrawals/{withdrawal}/complete', [AdminWithdrawalController::class, 'complete'])->name('withdrawals.complete');
     Route::post('/withdrawals/{withdrawal}/reject', [AdminWithdrawalController::class, 'reject'])->name('withdrawals.reject');
 
     Route::get('/kyc', [KycController::class, 'index'])->name('kyc.index');

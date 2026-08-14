@@ -12,7 +12,7 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'company', 'email', 'mobile', 'email_verified_at', 'mobile_verified_at',
+        'name', 'company', 'username', 'email', 'mobile', 'email_verified_at', 'mobile_verified_at',
         'password', 'avatar', 'role', 'status',
         'balance', 'pending_balance', 'bonus_balance', 'referral_balance',
         'total_earned', 'total_withdrawn', 'total_deposited', 'tasks_completed',
@@ -54,6 +54,16 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    public function isEmailVerified(): bool
+    {
+        return $this->email_verified_at !== null;
+    }
+
+    public function walletAddresses()
+    {
+        return $this->hasMany(WalletAddress::class);
     }
 
     public function availableBalance(): float

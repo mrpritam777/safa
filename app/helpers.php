@@ -9,6 +9,17 @@ if (!function_exists('setting')) {
     }
 }
 
+if (!function_exists('bool_setting')) {
+    function bool_setting(string $key, $default = false): bool
+    {
+        $value = Setting::get($key, $default);
+        if (is_bool($value)) {
+            return $value;
+        }
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $default;
+    }
+}
+
 if (!function_exists('money')) {
     function money($amount): string
     {

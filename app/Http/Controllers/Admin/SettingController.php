@@ -34,12 +34,20 @@ class SettingController extends Controller
                 'title' => 'Wallet & Payments',
                 'icon' => 'fa-solid fa-wallet',
                 'fields' => [
-                    'deposit_min' => ['type' => 'number', 'default' => 5, 'label' => 'Minimum Deposit'],
-                    'deposit_upi_id' => ['type' => 'text', 'default' => '', 'label' => 'UPI ID for Deposits'],
-                    'deposit_upi_qr' => ['type' => 'text', 'default' => '', 'label' => 'UPI QR Image Path'],
-                    'deposit_bank_details' => ['type' => 'textarea', 'default' => '', 'label' => 'Bank Details for Deposits'],
-                    'withdraw_min' => ['type' => 'number', 'default' => 10, 'label' => 'Minimum Withdrawal'],
+                    'deposit_min' => ['type' => 'number', 'default' => 5, 'label' => 'Minimum Deposit (USDT)'],
+                    'withdraw_min' => ['type' => 'number', 'default' => 10, 'label' => 'Minimum Withdrawal (USDT)'],
                     'withdraw_charge' => ['type' => 'number', 'default' => 2, 'label' => 'Withdrawal Charge (%)'],
+                ],
+            ],
+            'crypto' => [
+                'title' => 'Crypto (USDT)',
+                'icon' => 'fa-brands fa-bitcoin',
+                'fields' => [
+                    'enable_trc20' => ['type' => 'checkbox', 'default' => true, 'label' => 'Enable TRC20 (Tron)'],
+                    'trc20_address' => ['type' => 'text', 'default' => '', 'label' => 'TRC20 Receiving Wallet Address'],
+                    'enable_bep20' => ['type' => 'checkbox', 'default' => true, 'label' => 'Enable BEP20 (Binance Smart Chain)'],
+                    'bep20_address' => ['type' => 'text', 'default' => '', 'label' => 'BEP20 Receiving Wallet Address'],
+                    'blockchain_provider' => ['type' => 'select', 'default' => 'manual', 'options' => ['manual' => 'Manual Review', 'tatum' => 'Tatum', 'trongrid' => 'TronGrid', 'nowpayments' => 'NOWPayments'], 'label' => 'Blockchain Provider'],
                 ],
             ],
             'referral' => [
@@ -112,7 +120,8 @@ class SettingController extends Controller
     {
         $groups = [
             'general' => ['site_name', 'site_tagline', 'site_logo', 'currency_symbol', 'support_email', 'support_phone', 'social_facebook', 'social_instagram', 'social_telegram', 'social_twitter', 'social_youtube'],
-            'wallet' => ['deposit_min', 'deposit_upi_id', 'deposit_upi_qr', 'deposit_bank_details', 'withdraw_min', 'withdraw_charge'],
+            'wallet' => ['deposit_min', 'withdraw_min', 'withdraw_charge'],
+            'crypto' => ['enable_trc20', 'trc20_address', 'enable_bep20', 'bep20_address', 'blockchain_provider'],
             'referral' => ['referral_signup_bonus', 'referral_level_1', 'referral_level_2', 'referral_level_3'],
             'rewards' => ['checkin_day_1', 'checkin_day_2', 'checkin_day_3', 'checkin_day_4', 'checkin_day_5', 'checkin_day_6', 'checkin_day_7', 'spin_segments', 'lucky_box_rewards'],
             'otp' => ['otp_digits', 'otp_lifetime'],

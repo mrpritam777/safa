@@ -34,6 +34,18 @@
                             <input type="url" class="form-control" name="{{ $key }}" value="{{ setting($key, $field['default']) }}">
                         @elseif ($field['type'] === 'email')
                             <input type="email" class="form-control" name="{{ $key }}" value="{{ setting($key, $field['default']) }}">
+                        @elseif ($field['type'] === 'checkbox')
+                            <div class="form-check form-switch">
+                                <input type="hidden" name="{{ $key }}" value="0">
+                                <input class="form-check-input" type="checkbox" name="{{ $key }}" id="chk-{{ $key }}" value="1" {{ (isset($field['default']) && (bool) setting($key, $field['default'])) ? 'checked' : '' }}>
+                                <label class="form-check-label small" for="chk-{{ $key }}">{{ $field['label'] }}</label>
+                            </div>
+                        @elseif ($field['type'] === 'select')
+                            <select class="form-select" name="{{ $key }}">
+                                @foreach ($field['options'] as $val => $text)
+                                    <option value="{{ $val }}" {{ setting($key, $field['default']) == $val ? 'selected' : '' }}>{{ $text }}</option>
+                                @endforeach
+                            </select>
                         @else
                             <input type="text" class="form-control" name="{{ $key }}" value="{{ setting($key, $field['default']) }}">
                         @endif

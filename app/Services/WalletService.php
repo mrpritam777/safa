@@ -236,7 +236,7 @@ class WalletService
                 'direction' => 'credit',
                 'amount' => (float) $locked->amount,
                 'balance_after' => (float) $user->balance,
-                'description' => "Deposit approved via " . ucfirst($locked->method),
+                'description' => "Deposit approved via " . $locked->method_label,
                 'reference_type' => 'deposit',
                 'reference_id' => $locked->id,
                 'status' => 'completed',
@@ -245,10 +245,18 @@ class WalletService
             Notification::create([
                 'user_id' => $user->id,
                 'title' => 'Deposit Approved',
-                'message' => "Your deposit of " . number_format($locked->amount, 2) . " has been approved and added to your balance.",
+                'message' => "Your deposit of " . number_format($locked->amount, 2) . " USDT has been approved and added to your balance.",
                 'type' => 'deposit',
                 'link' => route('user.wallet'),
             ]);
+
+            app(MailService::class)->sendNotification(
+                $user,
+                'Deposit Approved',
+                "Your USDT deposit of <strong>" . number_format($locked->amount, 2) . "</strong> has been approved and credited to your wallet.",
+                'View Wallet',
+                route('user.wallet')
+            );
         });
     }
 
@@ -267,15 +275,23 @@ class WalletService
             Notification::create([
                 'user_id' => $locked->user_id,
                 'title' => 'Deposit Rejected',
-                'message' => "Your deposit of " . number_format($locked->amount, 2) . " was rejected. Reason: {$note}",
+                'message' => "Your USDT deposit of " . number_format($locked->amount, 2) . " was rejected. Reason: {$note}",
                 'type' => 'deposit',
                 'link' => route('user.wallet'),
             ]);
+
+            app(MailService::class)->sendNotification(
+                User::find($locked->user_id),
+                'Deposit Rejected',
+                "Your USDT deposit of <strong>" . number_format($locked->amount, 2) . "</strong> was rejected. Reason: {$note}",
+                'View Wallet',
+                route('user.wallet')
+            );
         });
     }
 
     /**
-     * User requests a withdrawal. Funds are locked immediately from available balance.
+     * User requests a USDT withdrawal. Funds are locked immediately from available balance.
      */
     public function requestWithdrawal(User $user, array $data): Withdrawal
     {
@@ -283,30 +299,40 @@ class WalletService
             $locked = User::where('id', $user->id)->lockForUpdate()->first();
 
             $amount = (float) $data['amount'];
+            $network = strtoupper($data['network'] ?? 'TRC20');
+            $walletAddress = trim($data['wallet_address'] ?? '');
             $minAmount = (float) setting('withdraw_min', 10);
             $chargePercent = (float) setting('withdraw_charge', 2);
             $available = $locked->availableBalance();
 
+            if (!in_array($network, ['TRC20', 'BEP20'])) {
+                throw new Exception('Unsupported network.');
+            }
+            if (strlen($walletAddress) < 20) {
+                throw new Exception('Please provide a valid USDT wallet address.');
+            }
             if ($amount < $minAmount) {
-                throw new Exception("Minimum withdrawal amount is " . number_format($minAmount, 2));
+                throw new Exception("Minimum withdrawal amount is " . number_format($minAmount, 2) . " USDT");
             }
             if ($available < $amount) {
                 throw new Exception('Insufficient available balance.');
             }
 
-            $charge = round($amount * $chargePercent / 100, 2);
-            $net = round($amount - $charge, 2);
+            $charge = round($amount * $chargePercent / 100, 8);
+            $net = round($amount - $charge, 8);
 
             // Deduct from balance first, then bonus, then referral balance.
             $this->deductFromBalances($locked, $amount);
 
             $withdrawal = Withdrawal::create([
                 'user_id' => $locked->id,
-                'method' => $data['method'],
+                'method' => 'usdt',
+                'network' => $network,
+                'wallet_address' => $walletAddress,
                 'amount' => $amount,
                 'charge' => $charge,
                 'net_amount' => $net,
-                'account_details' => $data['account_details'] ?? [],
+                'account_details' => ['network' => $network, 'wallet_address' => $walletAddress],
                 'status' => 'pending',
             ]);
 
@@ -317,7 +343,7 @@ class WalletService
                 'direction' => 'debit',
                 'amount' => $amount,
                 'balance_after' => $locked->availableBalance(),
-                'description' => "Withdrawal request #{$withdrawal->withdrawal_id} via " . ucfirst($data['method']),
+                'description' => "Withdrawal request #{$withdrawal->withdrawal_id} via USDT ({$network})",
                 'reference_type' => 'withdrawal',
                 'reference_id' => $withdrawal->id,
                 'status' => 'pending',
@@ -336,8 +362,8 @@ class WalletService
             }
             $take = min((float) $user->{$column}, $remaining);
             if ($take > 0) {
-                $user->{$column} = round((float) $user->{$column} - $take, 2);
-                $remaining = round($remaining - $take, 2);
+                $user->{$column} = round((float) $user->{$column} - $take, 8);
+                $remaining = round($remaining - $take, 8);
             }
         }
         $user->total_withdrawn += $amount;
@@ -369,6 +395,73 @@ class WalletService
                 'type' => 'withdrawal',
                 'link' => route('user.wallet'),
             ]);
+
+            app(MailService::class)->sendNotification(
+                User::find($locked->user_id),
+                'Withdrawal Approved',
+                'Your USDT withdrawal request <strong>' . $locked->withdrawal_id . '</strong> has been approved and is being processed.',
+            );
+        });
+    }
+
+    /**
+     * Mark a USDT withdrawal as being processed (payout in progress).
+     */
+    public function processWithdrawal(Withdrawal $withdrawal, ?string $note = null): void
+    {
+        DB::transaction(function () use ($withdrawal, $note) {
+            $locked = Withdrawal::where('id', $withdrawal->id)->lockForUpdate()->first();
+            if (!in_array($locked->status, ['pending', 'approved'])) {
+                throw new Exception('Withdrawal cannot transition to processing.');
+            }
+            $locked->status = 'processing';
+            $locked->admin_note = $note ?? $locked->admin_note;
+            $locked->processed_at = now();
+            $locked->save();
+
+            Transaction::where('reference_type', 'withdrawal')
+                ->where('reference_id', $locked->id)
+                ->where('type', 'withdrawal')
+                ->update(['status' => 'completed']);
+        });
+    }
+
+    /**
+     * Mark a USDT withdrawal as completed once the TXID is recorded.
+     */
+    public function completeWithdrawal(Withdrawal $withdrawal, string $txHash, ?string $note = null): void
+    {
+        DB::transaction(function () use ($withdrawal, $txHash, $note) {
+            $locked = Withdrawal::where('id', $withdrawal->id)->lockForUpdate()->first();
+            if (!in_array($locked->status, ['processing', 'approved'])) {
+                throw new Exception('Withdrawal must be processing before it can be completed.');
+            }
+            $locked->status = 'completed';
+            $locked->tx_hash = $txHash;
+            $locked->admin_note = $note ?? $locked->admin_note;
+            $locked->processed_at = now();
+            $locked->save();
+
+            Transaction::where('reference_type', 'withdrawal')
+                ->where('reference_id', $locked->id)
+                ->where('type', 'withdrawal')
+                ->update(['status' => 'completed']);
+
+            Notification::create([
+                'user_id' => $locked->user_id,
+                'title' => 'Withdrawal Completed',
+                'message' => 'Your USDT withdrawal ' . $locked->withdrawal_id . ' has been sent. Track transaction: ' . ($txHash ?: 'n/a'),
+                'type' => 'withdrawal',
+                'link' => route('user.wallet'),
+            ]);
+
+            app(MailService::class)->sendNotification(
+                User::find($locked->user_id),
+                'Withdrawal Completed',
+                'Your USDT withdrawal <strong>' . $locked->withdrawal_id . '</strong> has been sent to your wallet. TXID: <strong>' . ($txHash ?: 'n/a') . '</strong>.',
+                'View Wallet',
+                route('user.wallet')
+            );
         });
     }
 
@@ -412,6 +505,12 @@ class WalletService
                 'type' => 'withdrawal',
                 'link' => route('user.wallet'),
             ]);
+
+            app(MailService::class)->sendNotification(
+                $user,
+                'Withdrawal Rejected',
+                'Your USDT withdrawal <strong>' . $locked->withdrawal_id . '</strong> was rejected. Reason: ' . e($reason) . '. The amount has been refunded to your wallet.',
+            );
         });
     }
 

@@ -37,6 +37,15 @@
                 </div>
 
                 <div>
+                    <label class="form-label">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa-solid fa-at"></i></span>
+                        <input type="text" class="form-control @error('username') is-invalid @enderror" name="username" value="{{ old('username') }}" placeholder="e.g. apexdigital" required>
+                    </div>
+                    @error('username')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                </div>
+
+                <div>
                     <label class="form-label">Company / Brand <span class="text-muted">(optional)</span></label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fa-solid fa-building"></i></span>
@@ -45,21 +54,12 @@
                 </div>
 
                 <div>
-                    <label class="form-label">Email Address <span class="text-muted">(optional)</span></label>
+                    <label class="form-label">Email Address</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fa-solid fa-envelope"></i></span>
-                        <input type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" placeholder="you@company.com">
+                        <input type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" placeholder="you@company.com" required>
                     </div>
                     @error('email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                </div>
-
-                <div>
-                    <label class="form-label">Mobile Number <span class="text-muted">(optional)</span></label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fa-solid fa-phone"></i></span>
-                        <input type="tel" class="form-control @error('mobile') is-invalid @enderror" name="mobile" value="{{ old('mobile') }}" placeholder="+91 9876543210">
-                    </div>
-                    @error('mobile')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 </div>
 
                 <div>
@@ -82,6 +82,14 @@
                 <div class="alert alert-soft bg-soft small d-flex align-items-start gap-2 mb-0">
                     <i class="fa-solid fa-circle-info mt-1"></i>
                     <span>Advertiser accounts require approval before campaigns can be created. This usually takes a few hours.</span>
+                </div>
+
+                <div class="form-check">
+                    <input class="form-check-input @error('terms') is-invalid @enderror" type="checkbox" name="terms" id="terms" value="1" {{ old('terms') ? 'checked' : '' }} required>
+                    <label class="form-check-label small text-muted" for="terms">
+                        I agree to the <a href="#" class="fw-600">Terms of Service</a> and <a href="#" class="fw-600">Privacy Policy</a>.
+                    </label>
+                    @error('terms')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 </div>
 
                 <button type="submit" class="btn btn-primary py-3">Create Advertiser Account <i class="fa-solid fa-arrow-right ms-1"></i></button>

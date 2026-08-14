@@ -37,21 +37,22 @@
                 </div>
 
                 <div>
-                    <label class="form-label">Email Address <span class="text-muted">(optional)</span></label>
+                    <label class="form-label">Username</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fa-solid fa-envelope"></i></span>
-                        <input type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" placeholder="you@email.com">
+                        <span class="input-group-text"><i class="fa-solid fa-at"></i></span>
+                        <input type="text" class="form-control @error('username') is-invalid @enderror" name="username" value="{{ old('username') }}" placeholder="e.g. aarav79" required>
                     </div>
-                    @error('email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    @error('username')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    <div class="form-text">This will be your public handle. Letters, numbers, dots, underscores, dashes.</div>
                 </div>
 
                 <div>
-                    <label class="form-label">Mobile Number <span class="text-muted">(optional)</span></label>
+                    <label class="form-label">Email Address</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fa-solid fa-phone"></i></span>
-                        <input type="tel" class="form-control @error('mobile') is-invalid @enderror" name="mobile" value="{{ old('mobile') }}" placeholder="+91 9876543210">
+                        <span class="input-group-text"><i class="fa-solid fa-envelope"></i></span>
+                        <input type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" placeholder="you@email.com" required>
                     </div>
-                    @error('mobile')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    @error('email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 </div>
 
                 <div>
@@ -78,6 +79,14 @@
                         <input type="text" class="form-control @error('referral_code') is-invalid @enderror" name="referral_code" value="{{ old('referral_code', $ref) }}" placeholder="e.g. SAFABCD">
                     </div>
                     @error('referral_code')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                </div>
+
+                <div class="form-check">
+                    <input class="form-check-input @error('terms') is-invalid @enderror" type="checkbox" name="terms" id="terms" value="1" {{ old('terms') ? 'checked' : '' }} required>
+                    <label class="form-check-label small text-muted" for="terms">
+                        I agree to the <a href="#" class="fw-600">Terms of Service</a> and <a href="#" class="fw-600">Privacy Policy</a>.
+                    </label>
+                    @error('terms')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 </div>
 
                 <button type="submit" class="btn btn-primary py-3">Create Account <i class="fa-solid fa-arrow-right ms-1"></i></button>

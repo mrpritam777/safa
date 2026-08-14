@@ -12,7 +12,7 @@
                     <i class="fa-solid fa-shield-halved"></i>
                 </div>
                 <h4 class="fw-800 mb-2">Verify your identity</h4>
-                <p class="text-muted mb-4">Enter the code sent to your email / mobile to continue.</p>
+                <p class="text-muted mb-4">Enter the code sent to your email to continue.</p>
 
                 <form method="POST" action="{{ route('verify.otp.submit') }}" class="d-grid gap-3">
                     @csrf

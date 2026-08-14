@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('company')->nullable();
+            $table->string('username')->nullable()->unique();
             $table->string('email')->nullable()->unique();
             $table->string('mobile')->nullable()->unique();
             $table->timestamp('email_verified_at')->nullable();

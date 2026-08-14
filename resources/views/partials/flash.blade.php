@@ -14,17 +14,6 @@
     </div>
 @endif
 
-@if (session('demo_otp'))
-    <div class="alert alert-info alert-dismissible d-flex align-items-center gap-2 shadow-sm mb-3">
-        <i class="fa-solid fa-key"></i>
-        <div>
-            <strong>Demo mode:</strong> Your verification code is
-            <code class="fs-5 fw-bold ms-1">{{ session('demo_otp') }}</code>
-        </div>
-        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-
 @if ($errors->any())
     <div class="alert alert-danger alert-dismissible shadow-sm mb-3">
         <ul class="mb-0">

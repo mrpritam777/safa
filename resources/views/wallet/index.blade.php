@@ -10,6 +10,7 @@
             <div class="position-relative">
                 <div class="label mb-1"><i class="fa-solid fa-wallet me-1"></i> Available Balance</div>
                 <div class="amount">{{ money($user->availableBalance()) }}</div>
+                <div class="small text-muted mt-1">USDT ({{ $networks->first()['label'] ?? 'Tether' }})</div>
                 <div class="row g-2 mt-3 small">
                     <div class="col-6"><span class="label">Main Balance</span><div class="fw-700">{{ money($user->balance) }}</div></div>
                     <div class="col-6"><span class="label">Bonus</span><div class="fw-700">{{ money($user->bonus_balance) }}</div></div>
@@ -59,14 +60,30 @@
                 </div>
             </div>
             <div class="col-12">
-                <div class="alert alert-info mb-0 d-flex align-items-center gap-2">
+                <div class="alert alert-info mb-0 d-flex align-items-center gap-2 flex-wrap">
                     <i class="fa-solid fa-circle-info"></i>
-                    Minimum withdrawal: <strong>{{ money(setting('withdraw_min', 10)) }}</strong>
-                    &nbsp;·&nbsp; Withdrawal charge: <strong>{{ setting('withdraw_charge', 2) }}%</strong>
-                    &nbsp;·&nbsp; KYC is required to withdraw.
+                    <span>Minimum withdrawal: <strong>{{ setting('withdraw_min', 10) }} USDT</strong></span>
+                    <span>&middot;</span>
+                    <span>Withdrawal charge: <strong>{{ setting('withdraw_charge', 2) }}%</strong></span>
+                    <span>&middot;</span>
+                    <span>KYC is required to withdraw.</span>
                 </div>
             </div>
         </div>
+    </div>
+</div>
+
+{{-- Saved addresses promo --}}
+<div class="card p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-book text-gradient"></i>
+            <div>
+                <div class="fw-700 small">Saved USDT Withdrawal Addresses</div>
+                <div class="small text-muted">{{ $savedAddresses->count() }} saved &middot; save once, withdraw easily</div>
+            </div>
+        </div>
+        <a href="{{ route('user.wallet.addresses') }}" class="btn btn-soft btn-sm px-4">Manage Addresses</a>
     </div>
 </div>
 
@@ -113,12 +130,12 @@
             <h6 class="fw-700 mb-3"><i class="fa-solid fa-arrow-down-to-bracket text-gradient me-1"></i> Recent Deposits</h6>
             <div class="table-responsive">
                 <table class="table align-middle">
-                    <thead><tr><th>ID</th><th>Method</th><th>Date</th><th class="text-end">Amount</th><th>Status</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Network</th><th>Date</th><th class="text-end">Amount</th><th>Status</th></tr></thead>
                     <tbody>
                         @forelse ($deposits as $d)
                             <tr>
                                 <td class="small text-muted">{{ $d->deposit_id }}</td>
-                                <td class="small fw-600">{{ $d->method_label }}</td>
+                                <td><span class="badge bg-soft-{{ $d->network_color }}">{{ $d->method_label }}</span></td>
                                 <td class="small">{{ $d->created_at->format('d M') }}</td>
                                 <td class="text-end fw-700">{{ money($d->amount) }}</td>
                                 <td><span class="badge bg-soft-{{ $d->status_color }}">{{ ucfirst($d->status) }}</span></td>
@@ -136,12 +153,12 @@
             <h6 class="fw-700 mb-3"><i class="fa-solid fa-arrow-up-from-bracket text-gradient me-1"></i> Recent Withdrawals</h6>
             <div class="table-responsive">
                 <table class="table align-middle">
-                    <thead><tr><th>ID</th><th>Method</th><th>Date</th><th class="text-end">Net</th><th>Status</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Network</th><th>Date</th><th class="text-end">Net</th><th>Status</th></tr></thead>
                     <tbody>
                         @forelse ($withdrawals as $w)
                             <tr>
                                 <td class="small text-muted">{{ $w->withdrawal_id }}</td>
-                                <td class="small fw-600">{{ $w->method_label }}</td>
+                                <td><span class="badge bg-soft-{{ $w->network_color }}">{{ $w->method_label }}</span></td>
                                 <td class="small">{{ $w->created_at->format('d M') }}</td>
                                 <td class="text-end fw-700">{{ money($w->net_amount) }}</td>
                                 <td><span class="badge bg-soft-{{ $w->status_color }}">{{ ucfirst($w->status) }}</span></td>
@@ -161,61 +178,57 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content p-2 p-md-3">
             <div class="modal-header border-0">
-                <h5 class="modal-title fw-800"><i class="fa-solid fa-circle-plus text-gradient me-1"></i> Deposit Funds</h5>
+                <h5 class="modal-title fw-800"><i class="fa-solid fa-circle-plus text-gradient me-1"></i> Deposit USDT</h5>
                 <button class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <form method="POST" action="{{ route('user.deposit') }}" enctype="multipart/form-data">
                     @csrf
-                    <label class="form-label">Select Payment Method</label>
-                    <div class="row g-2 mb-3" data-method-group="deposit">
-                        @foreach ($depositMethods as $m)
+                    <label class="form-label">Select Network</label>
+                    <div class="row g-2 mb-3" data-network-group>
+                        @foreach ($networks as $n)
                             <div class="col-6 col-md-4">
-                                <div class="method-card" data-method-card="{{ $m['key'] }}" data-method-group="deposit">
-                                    <i class="{{ $m['icon'] }}"></i>
-                                    <div class="small fw-600 mt-1">{{ $m['name'] }}</div>
+                                <div class="method-card" data-network-card="{{ $n['key'] }}">
+                                    <i class="{{ $n['icon'] }}"></i>
+                                    <div class="small fw-600 mt-1">{{ $n['label'] }}</div>
                                 </div>
                             </div>
                         @endforeach
                     </div>
-                    <input type="hidden" name="method" value="upi">
+                    <input type="hidden" name="network" value="{{ $networks->first()['key'] }}">
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label">Amount</label>
+                            <label class="form-label">Amount (USDT)</label>
                             <div class="input-group">
-                                <span class="input-group-text">{{ setting('currency_symbol', '$') }}</span>
+                                <span class="input-group-text">₮</span>
                                 <input type="number" class="form-control" name="amount" min="{{ setting('deposit_min', 5) }}" step="0.01" value="{{ old('amount') }}" placeholder="Min {{ setting('deposit_min', 5) }}" required>
                             </div>
-                            <div class="form-text">Min deposit: {{ money(setting('deposit_min', 5)) }}</div>
+                            <div class="form-text">Min deposit: {{ setting('deposit_min', 5) }} USDT</div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Transaction Reference</label>
-                            <input type="text" class="form-control" name="transaction_reference" placeholder="UTRN / Ref no.">
+                            <label class="form-label">Transaction ID (TXID)</label>
+                            <input type="text" class="form-control" name="transaction_reference" placeholder="Paste your TX hash">
+                            <div class="form-text">The blockchain hash of your transfer.</div>
                         </div>
                     </div>
 
-                    @if ($upiQr || $upiId)
-                        <div class="alert alert-info mt-3 mb-3">
-                            <div class="d-flex align-items-center gap-3">
-                                @if ($upiQr)
-                                    <img src="{{ asset('storage/' . $upiQr) }}" alt="UPI QR" style="width: 110px; border-radius: 12px;">
-                                @endif
-                                <div>
-                                    <div class="fw-700 mb-1">Pay to this UPI ID</div>
-                                    <code class="fs-6">{{ $upiId }}</code>
-                                    @if ($upiId)
-                                        <button class="btn btn-soft btn-sm d-block mt-2" type="button" data-copy="{{ $upiId }}"><i class="fa-solid fa-copy me-1"></i>Copy</button>
-                                    @endif
-                                </div>
-                            </div>
+                    <div class="mt-3 mb-3" data-network-info>
+                        <div class="alert alert-info mb-0">
+                            <div class="fw-700 mb-1">Send {{ $networks->first()['label'] }} to this address</div>
+                            <code class="fs-6 d-block overflow-hidden text-truncate" data-receiving-address>{{ $networks->first()['address'] ?? 'Not configured' }}</code>
+                            @if ($networks->first()['address'])
+                                <button class="btn btn-soft btn-sm d-block mt-2" type="button" data-copy="{{ $networks->first()['address'] }}"><i class="fa-solid fa-copy me-1"></i>Copy Address</button>
+                            @else
+                                <div class="small text-danger mt-1">No receiving address configured yet.</div>
+                            @endif
                         </div>
-                    @endif
+                    </div>
 
-                    <div class="upload-zone mt-3" data-upload-zone="Upload payment screenshot">
+                    <div class="upload-zone" data-upload-zone="Upload transfer screenshot / proof">
                         <input type="file" name="screenshot" accept="image/*" class="d-none" required>
                         <i class="fa-solid fa-cloud-arrow-up fs-3 text-gradient mb-2 d-block"></i>
-                        <div class="small text-muted" data-file-name>Upload payment screenshot</div>
+                        <div class="small text-muted" data-file-name>Upload transfer screenshot / proof</div>
                     </div>
 
                     <div class="mt-3">
@@ -235,7 +248,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content p-2 p-md-3">
             <div class="modal-header border-0">
-                <h5 class="modal-title fw-800"><i class="fa-solid fa-arrow-up-from-bracket text-gradient me-1"></i> Withdraw Funds</h5>
+                <h5 class="modal-title fw-800"><i class="fa-solid fa-arrow-up-from-bracket text-gradient me-1"></i> Withdraw USDT</h5>
                 <button class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -245,79 +258,62 @@
                         Complete <a href="{{ route('user.kyc') }}" class="fw-700">KYC verification</a> to enable withdrawals.
                     </div>
                 @endif
-                <form method="POST" action="{{ route('user.withdraw') }}">
+                <form method="POST" action="{{ route('user.withdraw') }}" id="withdrawForm">
                     @csrf
-                    <label class="form-label">Select Withdrawal Method</label>
-                    <div class="row g-2 mb-3" data-method-group="withdraw">
-                        @foreach ($withdrawMethods as $m)
-                            <div class="col-4 col-md-3">
-                                <div class="method-card" data-method-card="{{ $m['key'] }}" data-method-group="withdraw">
-                                    <i class="{{ $m['icon'] }}"></i>
-                                    <div class="small fw-600 mt-1">{{ $m['name'] }}</div>
+                    <label class="form-label">Select Network</label>
+                    <div class="row g-2 mb-3" data-network-group-wd>
+                        @foreach ($networks as $n)
+                            <div class="col-6 col-md-4">
+                                <div class="method-card" data-network-card-wd="{{ $n['key'] }}">
+                                    <i class="{{ $n['icon'] }}"></i>
+                                    <div class="small fw-600 mt-1">{{ $n['label'] }}</div>
                                 </div>
                             </div>
                         @endforeach
                     </div>
-                    <input type="hidden" name="method" value="upi">
+                    <input type="hidden" name="network" value="{{ $networks->first()['key'] }}">
 
                     <div class="mb-3">
-                        <label class="form-label">Amount</label>
+                        <label class="form-label">Amount (USDT)</label>
                         <div class="input-group">
-                            <span class="input-group-text">{{ setting('currency_symbol', '$') }}</span>
+                            <span class="input-group-text">₮</span>
                             <input type="number" class="form-control" name="amount" min="{{ setting('withdraw_min', 10) }}" step="0.01" max="{{ $user->availableBalance() }}" placeholder="Min {{ setting('withdraw_min', 10) }}" required>
                         </div>
-                        <div class="form-text">Available: <strong>{{ money($user->availableBalance()) }}</strong> · Charge: {{ setting('withdraw_charge', 2) }}%</div>
+                        <div class="form-text">Available: <strong>{{ money($user->availableBalance()) }}</strong> &middot; Charge: {{ setting('withdraw_charge', 2) }}%</div>
                     </div>
 
-                    {{-- UPI --}}
-                    <div class="method-fields" data-fields="upi">
-                        <label class="form-label">UPI ID</label>
-                        <input type="text" class="form-control" name="account_details[upi_id]" placeholder="yourname@upi">
+                    <div class="mb-2 d-flex justify-content-between align-items-center">
+                        <label class="form-label mb-0">Withdrawal Wallet Address</label>
+                        <a href="{{ route('user.wallet.addresses') }}" class="small fw-600">Manage saved addresses</a>
                     </div>
-                    {{-- Paytm / PhonePe --}}
-                    <div class="method-fields d-none" data-fields="paytm">
-                        <label class="form-label">Paytm Mobile Number</label>
-                        <input type="text" class="form-control" name="account_details[mobile]" placeholder="+91 9876543210">
-                    </div>
-                    <div class="method-fields d-none" data-fields="phonepe">
-                        <label class="form-label">PhonePe Mobile Number</label>
-                        <input type="text" class="form-control" name="account_details[mobile]" placeholder="+91 9876543210">
-                    </div>
-                    {{-- GPay --}}
-                    <div class="method-fields d-none" data-fields="gpay">
-                        <label class="form-label">Google Pay UPI ID</label>
-                        <input type="text" class="form-control" name="account_details[upi_id]" placeholder="yourname@okhdfcbank">
-                    </div>
-                    {{-- Bank --}}
-                    <div class="method-fields d-none" data-fields="bank">
-                        <div class="row g-3">
-                            <div class="col-md-6"><label class="form-label">Account Holder</label><input type="text" class="form-control" name="account_details[account_name]"></div>
-                            <div class="col-md-6"><label class="form-label">Account Number</label><input type="text" class="form-control" name="account_details[account_no]"></div>
-                            <div class="col-md-6"><label class="form-label">IFSC Code</label><input type="text" class="form-control" name="account_details[ifsc]"></div>
-                            <div class="col-md-6"><label class="form-label">Bank Name</label><input type="text" class="form-control" name="account_details[bank_name]"></div>
+                    @if ($savedAddresses->count())
+                        <input type="text" class="form-control mb-2" id="wdAddress" name="wallet_address" placeholder="Paste wallet address or pick below" value="{{ old('wallet_address') }}" list="savedAddressesList" required>
+                        <datalist id="savedAddressesList">
+                            @foreach ($savedAddresses as $sa)
+                                <option value="{{ $sa->wallet_address }}">{{ $sa->label }} ({{ $sa->network_label }})</option>
+                            @endforeach
+                        </datalist>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            @foreach ($savedAddresses as $sa)
+                                <button type="button" class="btn btn-soft btn-sm" data-fill-address="{{ $sa->wallet_address }}">{{ $sa->label }} &middot; {{ $sa->network_label }}</button>
+                            @endforeach
                         </div>
+                    @else
+                        <input type="text" class="form-control mb-3" name="wallet_address" placeholder="Paste your USDT wallet address" value="{{ old('wallet_address') }}" required>
+                    @endif
+
+                    <div class="alert alert-warning d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        A one-time password (OTP) is required to authorize this withdrawal. It will be sent to {{ $user->email }}.
                     </div>
-                    {{-- PayPal --}}
-                    <div class="method-fields d-none" data-fields="paypal">
-                        <label class="form-label">PayPal Email</label>
-                        <input type="email" class="form-control" name="account_details[email]" placeholder="you@paypal.com">
-                    </div>
-                    {{-- Binance --}}
-                    <div class="method-fields d-none" data-fields="binance">
-                        <label class="form-label">Binance Pay UID</label>
-                        <input type="text" class="form-control" name="account_details[uid]" placeholder="Your Binance UID">
-                    </div>
-                    {{-- USDT --}}
-                    <div class="method-fields d-none" data-fields="usdt">
-                        <div class="row g-3">
-                            <div class="col-md-6"><label class="form-label">Network</label>
-                                <select class="form-select" name="account_details[network]">
-                                    <option value="TRC20">TRC20 (TRON)</option>
-                                    <option value="BEP20">BEP20 (BSC)</option>
-                                    <option value="ERC20">ERC20 (Ethereum)</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6"><label class="form-label">Wallet Address</label><input type="text" class="form-control" name="account_details[wallet_address]" placeholder="Wallet address"></div>
+
+                    <div class="row g-2">
+                        <div class="col-8">
+                            <label class="form-label">OTP Code</label>
+                            <input type="text" class="form-control" name="otp" maxlength="6" placeholder="6-digit code" inputmode="numeric" required>
+                        </div>
+                        <div class="col-4 d-flex align-items-end">
+                            <button type="button" class="btn btn-soft w-100" id="sendWdOtp" data-email="{{ $user->email }}"><i class="fa-solid fa-paper-plane me-1"></i> Send OTP</button>
                         </div>
                     </div>
 
@@ -329,22 +325,79 @@
         </div>
     </div>
 </div>
+
+{{-- Withdraw OTP form --}}
+<form method="POST" action="{{ route('user.withdraw.otp') }}" id="wdOtpForm" class="d-none">
+    @csrf
+    <input type="hidden" name="identifier" id="wdOtpIdentifier">
+</form>
 @endsection
 
 @push('scripts')
 <script>
-document.querySelectorAll("[data-method-card][data-method-group='withdraw']").forEach(card => {
+// Deposit network selector + receiving address
+const networks = @json($networks->map(fn($n) => ['key' => $n['key'], 'label' => $n['label'], 'address' => $n['address']]));
+document.querySelectorAll("[data-network-card]").forEach(card => {
     card.addEventListener("click", () => {
-        const key = card.dataset.methodCard;
-        document.querySelectorAll(".method-fields").forEach(f => f.classList.add("d-none"));
-        document.querySelectorAll(".method-fields").forEach(f => {
-            f.querySelectorAll("[name^='account_details']").forEach(i => i.removeAttribute("required"));
-        });
-        const fields = document.querySelector(`.method-fields[data-fields="${key}"]`);
-        if (fields) {
-            fields.classList.remove("d-none");
-            fields.querySelectorAll("[name^='account_details']").forEach(i => i.setAttribute("required", "required"));
+        const key = card.dataset.networkCard;
+        document.querySelectorAll("[data-network-card]").forEach(c => c.classList.toggle("active", c === card));
+        document.querySelector("input[name='network']").value = key;
+        const n = networks.find(n => n.key === key);
+        const info = document.querySelector("[data-network-info]");
+        const addr = info.querySelector("[data-receiving-address]");
+        const copy = info.querySelector("[data-copy]");
+        addr.textContent = n.address || "Not configured";
+        if (n.address) {
+            copy.style.display = 'inline-block';
+            copy.dataset.copy = n.address;
+        } else {
+            copy.style.display = 'none';
         }
+        info.querySelector("form-text")?.remove();
+    });
+});
+
+// Withdraw network selection
+document.querySelectorAll("[data-network-card-wd]").forEach(card => {
+    card.addEventListener("click", () => {
+        const key = card.dataset.networkCardWd;
+        document.querySelectorAll("[data-network-card-wd]").forEach(c => c.classList.toggle("active", c === card));
+        document.querySelectorAll("[name=network]")[1].value = key;
+    });
+});
+
+// Fill saved addresses
+document.querySelectorAll("[data-fill-address]").forEach(btn => {
+    btn.addEventListener("click", () => {
+        const target = document.getElementById("wdAddress") || document.querySelector("[name=wallet_address]");
+        if (target) target.value = btn.dataset.fillAddress;
+    });
+});
+
+// Send withdrawal OTP via AJAX
+document.getElementById("sendWdOtp").addEventListener("click", (e) => {
+    e.preventDefault();
+    const btn = e.currentTarget;
+    const email = btn.dataset.email;
+    btn.disabled = true;
+    const original = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Sending...';
+    const form = document.getElementById("wdOtpForm");
+    document.getElementById("wdOtpIdentifier").value = email;
+    const fd = new FormData(form);
+    fetch(form.action, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': form.querySelector('input[name=_token]').value }, credentials: 'same-origin' })
+        .then(r => r.text())
+        .then(() => location.reload())
+        .catch(() => { btn.disabled = false; btn.innerHTML = original; });
+});
+
+// Upload zone
+document.querySelectorAll("[data-input"]).forEach(zone => {
+    const fileInput = zone.querySelector("input[type=file]");
+    const nameEl = zone.querySelector("[data-file-name]");
+    zone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+        nameEl.textContent = fileInput.files[0] ? fileInput.files[0].name : nameEl.dataset.original || "Upload transfer screenshot / proof";
     });
 });
 </script>

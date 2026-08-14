@@ -12,9 +12,11 @@ return new class extends Migration
             $table->id();
             $table->string('deposit_id', 32)->unique();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->string('method'); // upi, paytm, phonepe, gpay, bank, crypto
-            $table->decimal('amount', 14, 2);
-            $table->string('transaction_reference')->nullable();
+            $table->string('method')->default('usdt'); // usdt
+            $table->string('network')->default('TRC20'); // TRC20, BEP20
+            $table->decimal('amount', 18, 8);
+            $table->string('wallet_address')->nullable();
+            $table->string('transaction_reference')->nullable(); // TXID / transaction hash
             $table->string('screenshot_path')->nullable();
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->text('admin_note')->nullable();

@@ -11,8 +11,8 @@ class Deposit extends Model
     use HasFactory;
 
     protected $fillable = [
-        'deposit_id', 'user_id', 'method', 'amount', 'transaction_reference',
-        'screenshot_path', 'status', 'admin_note', 'processed_at',
+        'deposit_id', 'user_id', 'method', 'network', 'amount', 'wallet_address',
+        'transaction_reference', 'screenshot_path', 'status', 'admin_note', 'processed_at',
     ];
 
     protected $casts = ['processed_at' => 'datetime', 'amount' => 'float'];
@@ -42,10 +42,11 @@ class Deposit extends Model
 
     public function getMethodLabelAttribute(): string
     {
-        $labels = [
-            'upi' => 'UPI', 'paytm' => 'Paytm', 'phonepe' => 'PhonePe',
-            'gpay' => 'Google Pay', 'bank' => 'Bank Transfer', 'crypto' => 'Crypto',
-        ];
-        return $labels[$this->method] ?? ucfirst($this->method);
+        return $this->network === 'BEP20' ? 'USDT (BEP20)' : 'USDT (TRC20)';
+    }
+
+    public function getNetworkColorAttribute(): string
+    {
+        return $this->network === 'BEP20' ? 'info' : 'success';
     }
 }

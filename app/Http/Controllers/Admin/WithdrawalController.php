@@ -21,6 +21,27 @@ class WithdrawalController extends Controller
         return view('admin.withdrawals.index', compact('withdrawals'));
     }
 
+    public function process(Request $request, Withdrawal $withdrawal)
+    {
+        try {
+            app(WalletService::class)->processWithdrawal($withdrawal, $request->note);
+            return back()->with('success', 'Withdrawal marked as processing.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function complete(Request $request, Withdrawal $withdrawal)
+    {
+        $request->validate(['tx_hash' => ['required', 'string', 'max:128']]);
+        try {
+            app(WalletService::class)->completeWithdrawal($withdrawal, $request->tx_hash, $request->note);
+            return back()->with('success', 'Withdrawal marked as completed with transaction hash.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
     public function approve(Request $request, Withdrawal $withdrawal)
     {
         try {

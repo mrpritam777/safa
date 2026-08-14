@@ -41,11 +41,15 @@ class DatabaseSeeder extends Seeder
             ],
             'wallet' => [
                 'deposit_min' => 5,
-                'deposit_upi_id' => '',
-                'deposit_upi_qr' => '',
-                'deposit_bank_details' => '',
                 'withdraw_min' => 10,
                 'withdraw_charge' => 2,
+            ],
+            'crypto' => [
+                'enable_trc20' => 1,
+                'trc20_address' => 'TNYJejBzSBxb9wmcbYh7Ycs5HnAmXcdVL5',
+                'enable_bep20' => 1,
+                'bep20_address' => '0x49d5fE1C3A5e8b0B69f3c9F7E4A2bD6e0C1a8D42',
+                'blockchain_provider' => 'manual',
             ],
             'referral' => [
                 'referral_signup_bonus' => 2,
@@ -91,6 +95,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@safa.test'],
             [
                 'name' => 'SAFA Super Admin',
+                'username' => 'safa-admin',
                 'mobile' => null,
                 'email_verified_at' => now(),
                 'password' => Hash::make('Admin@12345'),
@@ -109,6 +114,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'demo@safa.test'],
             [
                 'name' => 'Demo User',
+                'username' => 'demo-user',
                 'mobile' => null,
                 'email_verified_at' => now(),
                 'password' => Hash::make('Password@123'),
@@ -130,6 +136,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'advertiser@safa.test'],
             [
                 'name' => 'Apex Digital Agency',
+                'username' => 'apex-digital',
                 'company' => 'Apex Digital Agency',
                 'email_verified_at' => now(),
                 'password' => Hash::make('Advertiser@123'),

@@ -11,8 +11,8 @@ class Withdrawal extends Model
     use HasFactory;
 
     protected $fillable = [
-        'withdrawal_id', 'user_id', 'method', 'amount', 'charge',
-        'net_amount', 'account_details', 'status', 'admin_note', 'processed_at',
+        'withdrawal_id', 'user_id', 'method', 'network', 'wallet_address', 'tx_hash',
+        'amount', 'charge', 'net_amount', 'account_details', 'status', 'admin_note', 'processed_at',
     ];
 
     protected $casts = [
@@ -40,19 +40,21 @@ class Withdrawal extends Model
     public function getStatusColorAttribute(): string
     {
         return match ($this->status) {
-            'approved' => 'success',
+            'approved' => 'info',
+            'processing' => 'warning',
+            'completed' => 'success',
             'rejected' => 'danger',
-            default => 'warning',
+            default => 'secondary',
         };
     }
 
     public function getMethodLabelAttribute(): string
     {
-        $labels = [
-            'upi' => 'UPI', 'paytm' => 'Paytm', 'phonepe' => 'PhonePe',
-            'gpay' => 'Google Pay', 'bank' => 'Bank Transfer', 'paypal' => 'PayPal',
-            'binance' => 'Binance Pay', 'usdt' => 'USDT',
-        ];
-        return $labels[$this->method] ?? ucfirst($this->method);
+        return $this->network === 'BEP20' ? 'USDT (BEP20)' : 'USDT (TRC20)';
+    }
+
+    public function getNetworkColorAttribute(): string
+    {
+        return $this->network === 'BEP20' ? 'info' : 'success';
     }
 }

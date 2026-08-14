@@ -25,16 +25,16 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'login' => ['required', 'string'],
+            'login' => ['required', 'email'],
             'password' => ['required', 'string'],
         ], [
-            'login.required' => 'Please enter your email or mobile number.',
+            'login.required' => 'Please enter your email address.',
+            'login.email' => 'Please enter a valid email address.',
         ]);
 
         $login = trim($credentials['login']);
-        $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'mobile';
 
-        $user = User::where($field, $login)->first();
+        $user = User::where('email', $login)->first();
 
         $this->logAttempt($login, $user ? $user->id : null, 'failed');
 
@@ -69,20 +69,18 @@ class AuthController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['nullable', 'string', 'email', 'max:255', 'unique:users'],
-            'mobile' => ['nullable', 'string', 'regex:/^[0-9+\- ]{8,15}$/', 'unique:users'],
+            'username' => ['required', 'string', 'max:30', 'regex:/^[a-zA-Z0-9_.-]+$/', 'unique:users'],
+            'email' => ['required', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'terms' => ['required', 'accepted'],
             'referral_code' => ['nullable', 'string', 'max:12'],
         ], [
+            'username.unique' => 'This username is already taken.',
+            'username.regex' => 'Username may only contain letters, numbers, dots, underscores and dashes.',
             'email.unique' => 'This email is already registered.',
-            'mobile.unique' => 'This mobile number is already registered.',
-            'email.required' => 'Provide an email or mobile number.',
+            'email.required' => 'Email address is required.',
+            'terms.required' => 'You must accept the Terms & Conditions.',
         ]);
-
-        if (!$request->filled('email') && !$request->filled('mobile')) {
-            return back()->withErrors(['email' => 'Please provide an email or mobile number to register.'])
-                ->withInput($request->except('password'));
-        }
 
         $referredBy = null;
         if ($request->filled('referral_code')) {
@@ -95,8 +93,8 @@ class AuthController extends Controller
 
         $user = User::create([
             'name' => $request->name,
+            'username' => $request->username,
             'email' => $request->email,
-            'mobile' => $request->mobile,
             'password' => Hash::make($request->password),
             'role' => 'user',
             'status' => 'active',
@@ -109,15 +107,13 @@ class AuthController extends Controller
         }
 
         // OTP verification step before allowing login.
-        $identifier = $request->filled('email') ? $user->email : $user->mobile;
         $otpService = app(OtpService::class);
-        $otp = $otpService->send($identifier, 'register');
+        $otp = $otpService->send($user->email, 'register', $user);
 
-        session(['pending_verify' => ['user_id' => $user->id, 'identifier' => $identifier]]);
+        session(['pending_verify' => ['user_id' => $user->id, 'identifier' => $user->email]]);
 
         return redirect()->route('verify.otp')
-            ->with('success', 'Account created! Verify your ' . (filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'mobile') . ' to continue.')
-            ->with('demo_otp', $otp['code']);
+            ->with('success', 'Account created! A verification code has been sent to your email.');
     }
 
     public function showRegisterCustomer(Request $request)
@@ -132,36 +128,35 @@ class AuthController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'max:30', 'regex:/^[a-zA-Z0-9_.-]+$/', 'unique:users'],
             'company' => ['nullable', 'string', 'max:255'],
-            'email' => ['nullable', 'string', 'email', 'max:255', 'unique:users'],
-            'mobile' => ['nullable', 'string', 'regex:/^[0-9+\- ]{8,15}$/', 'unique:users'],
+            'email' => ['required', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'terms' => ['required', 'accepted'],
+        ], [
+            'username.unique' => 'This username is already taken.',
+            'email.unique' => 'This email is already registered.',
+            'email.required' => 'Email address is required.',
+            'terms.required' => 'You must accept the Terms & Conditions.',
         ]);
-
-        if (!$request->filled('email') && !$request->filled('mobile')) {
-            return back()->withErrors(['email' => 'Please provide an email or mobile number to register.'])
-                ->withInput($request->except('password'));
-        }
 
         $user = User::create([
             'name' => $request->name,
+            'username' => $request->username,
             'company' => $request->company,
             'email' => $request->email,
-            'mobile' => $request->mobile,
             'password' => Hash::make($request->password),
             'role' => 'customer',
             'status' => 'pending',
             'referral_code' => $this->uniqueReferralCode(),
         ]);
 
-        $identifier = $request->filled('email') ? $user->email : $user->mobile;
-        $otp = app(OtpService::class)->send($identifier, 'register');
+        $otp = app(OtpService::class)->send($user->email, 'register', $user);
 
-        session(['pending_verify' => ['user_id' => $user->id, 'identifier' => $identifier, 'customer_pending' => true]]);
+        session(['pending_verify' => ['user_id' => $user->id, 'identifier' => $user->email, 'customer_pending' => true]]);
 
         return redirect()->route('verify.otp')
-            ->with('success', 'Advertiser account created! Verify your ' . (filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'mobile') . ' to continue.')
-            ->with('demo_otp', $otp['code']);
+            ->with('success', 'Advertiser account created! A verification code has been sent to your email.');
     }
 
     public function showOtpPage(Request $request)
@@ -169,7 +164,7 @@ class AuthController extends Controller
         if (!session('pending_verify')) {
             return redirect()->route('login');
         }
-        return view('auth.verify-otp', ['demo_otp' => session('demo_otp')]);
+        return view('auth.verify-otp');
     }
 
     public function sendOtp(Request $request)
@@ -191,8 +186,7 @@ class AuthController extends Controller
         session(['pending_verify' => ['identifier' => $identifier, 'purpose' => $request->purpose]]);
 
         return redirect()->route('verify.otp')
-            ->with('success', 'Verification code sent to ' . $identifier . '.')
-            ->with('demo_otp', $otp['code']);
+            ->with('success', 'Verification code sent to ' . $identifier . '.');
     }
 
     public function verifyOtp(Request $request)
@@ -272,8 +266,7 @@ class AuthController extends Controller
         session(['pending_verify' => ['identifier' => $identifier, 'purpose' => 'password_reset']]);
 
         return redirect()->route('verify.otp')
-            ->with('success', 'A password reset code has been sent to ' . $identifier . '.')
-            ->with('demo_otp', $otp['code']);
+            ->with('success', 'A password reset code has been sent to ' . $identifier . '.');
     }
 
     public function showReset()

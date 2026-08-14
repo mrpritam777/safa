@@ -29,10 +29,10 @@
             <form method="POST" action="{{ route('login.submit') }}" class="d-grid gap-3">
                 @csrf
                 <div>
-                    <label class="form-label">Email or Mobile Number</label>
+                    <label class="form-label">Email Address</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
-                        <input type="text" class="form-control @error('login') is-invalid @enderror" name="login" value="{{ old('login') }}" placeholder="you@email.com or +91 9876543210" required autofocus>
+                        <span class="input-group-text"><i class="fa-solid fa-envelope"></i></span>
+                        <input type="email" class="form-control @error('login') is-invalid @enderror" name="login" value="{{ old('login') }}" placeholder="you@email.com" required autofocus>
                     </div>
                     @error('login')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 </div>
@@ -68,7 +68,7 @@
                 <input type="hidden" name="purpose" value="login">
                 <div class="input-group">
                     <span class="input-group-text"><i class="fa-solid fa-shield-halved"></i></span>
-                    <input type="text" class="form-control" name="identifier" placeholder="Login with OTP - enter email/mobile" required>
+                    <input type="text" class="form-control" name="identifier" placeholder="Login with OTP - enter your email" required>
                     <button class="btn btn-soft" type="submit">Send OTP</button>
                 </div>
             </form>
